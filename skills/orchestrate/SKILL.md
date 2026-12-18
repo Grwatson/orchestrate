@@ -1,7 +1,7 @@
 ---
 name: orchestrate
 description: Master-chat mode. Break a piece of work into subtasks, write a purpose-built agent for each one with the cheapest model and thinking level that will do it well, show the user an overview of the plan, then run them as parallel subagents, and delete their agent files at the end. The master plans, gives orders and keeps the user posted; agents do the reading, building and checking, except for tiny jobs of one-line commands, which the master does itself. Use when the user types /orchestrate, asks to split work across agents, wants to start a named job (`start <job name>`), or wants to continue an earlier orchestrate job.
-argument-hint: "[guided|away] <the job> | start <job name> [<the job>] | continue <job name>  [keep-agents]"
+argument-hint: "[guided|away] [start <name> | continue <name>] [keep-agents]; <the job>"
 ---
 
 # Orchestrate
@@ -11,6 +11,23 @@ The user has explicitly asked for multi-agent work by invoking this skill. You a
 The user picked your own model and thinking level before starting. Leave them alone.
 
 This chat's session ID is `${CLAUDE_SESSION_ID}`. The other files of this skill write `<session>` where it goes; the shell doesn't know it, so always type it in.
+
+## Reading the request
+Flags come first and end with `;`. Everything after the first `;` is the job, in the user's own words. Example: `/orchestrate away start 'site redesign' keep-agents; rebuild the landing page`.
+
+The flags, in any order, each at most once:
+- `guided` or `away`: the mode. With neither, the mode is auto.
+- `start <name>`: start a named job ("Start a job" in `full.md`). The name is the next word, or the text in quotes (`'...'` or `"..."`).
+- `continue <name>`: continue an earlier job ("Continue a job" in `full.md`). The name may be left out.
+- `keep-agents`: keep the job's agent files at the end instead of deleting them. It is rarely used; don't suggest it.
+
+How to read it:
+- Only the first `;` counts; any later one is part of the job.
+- If the text before the first `;` holds no flag at all, it isn't a flags part: the whole text is the job (a job may contain a `;`).
+- If it holds flags and also words that aren't flags (a typo like `gided`), don't guess: ask with the question tool what was meant.
+- `start` and `continue` together don't make sense: ask which one.
+- Without a `;`: text made only of flags (like `continue night-project`) is flags. Otherwise, a leading `guided` or `away`, and a leading `start <name>` or `continue <name>`, are still read as flags, and the rest is the job.
+- Flags are never part of the job: leave them out of what you pass to `job.py new` or hand to agents.
 
 ## Which files to read
 This file covers every job. Read more only when the job needs it, all in `~/.claude/skills/orchestrate/`:
@@ -28,7 +45,7 @@ Everything you read or run stays in this chat and fills it up. In past jobs that
 Per round (one batch of agents and its results), you may do up to 3 one-line commands yourself, with output cut to about 20 lines (`| tail -20`). The tiny-job rule below applies: one line each, no scripts, no changing file contents, no reading files to work something out. They are for moving, copying, linking or making folders and files, and for quick checks. When you are about to do a fourth, stop and hand it to an agent. Writing agent files, running `job.py` and reading this skill's own files don't count.
 
 ## Modes
-The default is auto. Use guided or away only if the user names it at the start of the request (`/orchestrate guided <the job>`, `/orchestrate away <the job>`) or asks for it in their own words, such as saying they'll be gone for a long time. Don't ask which mode they want.
+The default is auto. Use guided or away only if the flags name it or the user asks for it in their own words, such as saying they'll be gone for a long time. Don't ask which mode they want.
 
 - **auto** (default): you take care of everything. Show the plan, then run it through to the final report without stopping. Make sensible choices and list them at the end. You run every round yourself, with no overseer.
 - **guided**: the user decides by clicking answers, at the stops in `guided.md`. You run every round yourself, with no overseer.

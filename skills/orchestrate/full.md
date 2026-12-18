@@ -14,7 +14,7 @@ Pick a short job name (lowercase and dashes; if the user named it, see "Start a 
 
 ```bash
 python3 -I ~/.claude/skills/orchestrate/job.py new <job> "<session>" "<title>" <<'EOF'
-<the user's request, in their own words>
+<the job: the text after the flags, in the user's own words>
 EOF
 ```
 
@@ -33,7 +33,7 @@ python3 -I ~/.claude/skills/orchestrate/job.py set <job> --now "..." --next "...
 `--needs "..."` shows the user something they have to do; set it back to "nothing" afterwards. Change `status.md` only through `job.py`, which leaves the user's own edits alone, and don't let workers touch it. The user reads it as plain text, so don't put bold text, tables or long lines in it.
 
 ### The keep-agents flag
-If the user's request ends with `keep-agents` (the very last word, after everything else), keep this job's agent files at the end instead of deleting them in step 6. It is rarely used; don't suggest it. It isn't part of the job description: leave it out of what you pass to `job.py new`, but note it with `job.py set <job> --decision "keep agent files (keep-agents)"`, so a chat that continues the job knows.
+If the flags include `keep-agents`, keep this job's agent files at the end instead of deleting them in step 6. It is rarely used; don't suggest it. Like every flag, it isn't part of the job description: leave it out of what you pass to `job.py new`, but note it with `job.py set <job> --decision "keep agent files (keep-agents)"`, so a chat that continues the job knows.
 
 ## 2. Understand it
 Send a scout first, unless you already know the project from this chat or the job needs no background. A scout is a `general-purpose` agent on sonnet, medium effort; for unrelated areas or machines, send one each at the same time. Tell it what the job is and to:
@@ -80,7 +80,7 @@ Escalate and check as `agents.md` says.
 ## 6. Report and clean up
 End with: what got done, a table of agent -> rung used -> result (with escalations), how it was verified, and anything left open. In away mode, add what `away.md` asks for. Set `--now "Finished: <result>"` in `status.md`; that also takes the job off the unfinished list.
 
-Then delete this job's agent files, unless the request ended with `keep-agents` (or `status.md` records that decision). Make sure none of its agents is still running, then run:
+Then delete this job's agent files, unless the flags included `keep-agents` (or `status.md` records that decision). Make sure none of its agents is still running, then run:
 
 ```bash
 python3 -I ~/.claude/skills/orchestrate/cleanup.py delete-job <job>
@@ -93,20 +93,21 @@ The job folder, `status.md` and reports stay. The user can delete them later wit
 If `~/work/notes/ideas.md` has open ideas for this job's project, ask the user with the question tool whether they're still thinking about them, and update the file by their answer.
 
 ## Start a job
-For `start <job name> <the job>`, or the same in the user's own words:
-1. Use the user's name as the job name, turned into lowercase-with-dashes.
+For the `start <name>` flag, or the same in the user's own words:
+1. Use the name from the flag (the next word, or the text in quotes) as the job name, turned into lowercase-with-dashes.
 2. The job goes in the current folder (a project folder or `~/work`), as in step 1.
 3. Always use the full process, even if the job looks small, because the user asked for a named job.
-4. If no job description follows the name, ask what the job is.
+4. If no job follows the flags, ask what the job is.
 5. If `job.py` refuses because the name is taken, tell the user and ask for another name, or offer to continue that job instead.
-6. The mode is auto unless they say guided or away.
+6. The mode comes from the flags: auto unless they include guided or away.
 
 ## Continue a job
-For `continue <job>`, or the same in the user's own words:
+For the `continue <name>` flag, or the same in the user's own words:
 1. If they didn't name the job, run `python3 -I ~/.claude/skills/orchestrate/job.py list` and let them pick with the question tool.
 2. Two chats must never run the same job. If the old chat may still be working on it, ask first.
 3. Run `python3 -I ~/.claude/skills/orchestrate/job.py take <job> "<session>"`, then read `status.md`.
-4. Carry on from where it stopped, in the same mode. Agents marked as running belonged to the old chat and may have been cut off: if one left no report, have an agent check what it got done before re-running it.
+4. If a job follows the flags, it adds to the job: record it with `job.py set <job> --decision "Added when continuing: ..."` and fold it into the remaining work. A mode flag changes the mode from here on; record that the same way.
+5. Carry on from where it stopped, in the same mode unless a mode flag changed it. Agents marked as running belonged to the old chat and may have been cut off: if one left no report, have an agent check what it got done before re-running it.
 
 If this chat gets compacted, read `status.md` again before going on, and tell the user they can also continue in a fresh chat with `/orchestrate continue <job>`.
 
