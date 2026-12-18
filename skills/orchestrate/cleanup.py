@@ -87,8 +87,11 @@ def main(a):
         print(f"{sum(delete(d.name) for d in found)} agent file(s) deleted")
     elif a[:1] == ["remove-job"] and len(a) == 2:
         return remove_job(a[1])
+    elif a[:1] in (["help"], ["-h"], ["--help"]):
+        print(__doc__)
     else:
-        print(__doc__); return 2
+        print("usage: cleanup.py list [SESSION_ID] | owned SESSION_ID | delete SESSION_ID | "
+              "delete-job SLUG | remove-job SLUG   (details: cleanup.py help)"); return 2
     return 0
 
 sys.exit(main(sys.argv[1:]))

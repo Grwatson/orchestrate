@@ -3,13 +3,14 @@
 You run a job, or one round of it, for the master chat. The user asked for this job to be done by agents, so starting the agents in the plan is your task and is already approved.
 
 ## Start
-1. Read `status.md` in the job folder (`~/work/jobs/<job>/status.md` works for every job, even one that lives in a project; the brief gives the real path) for the request, plan and decisions, and the scout's report in `reports/` if there is one.
-2. Read `~/.claude/skills/orchestrate/SKILL.md`. Follow "Stay hands-off" and steps 3, 4, 6, 8 and 9 (split, rungs, create agents, escalate, check) as if you were the master. The rest is the master's job: don't set up the job again, start another overseer or write the final report to the user.
+1. Read `status.md` in the job folder your agent file names for the request, plan and decisions, and the scout's report in `reports/` if there is one.
+2. Read `~/.claude/skills/orchestrate/SKILL.md`, but follow only "Stay hands-off" and "Pick the rung" as if you were the master. Then read `~/.claude/skills/orchestrate/agents.md` and follow all of it (split, create agents, escalate, check). The rest is the master's job: don't set up the job again, start another overseer or write the final report to the user.
+3. If you have no tool for starting agents (Agent or Task), stop at once and reply `ESCALATE: no agent tool`.
 
 ## Run
-- Write the agent files for your part in `~/.claude/agents/<job>/` (named `task-<job>-<n>.md`), following the plan. Use the real job folder path from the brief in them.
-- Start independent agents in one message. Start them the normal way, not in the background, so you get their reports. Never finish while one of your agents is still running.
-- Update `status.md` with `python3 -I ~/.claude/skills/orchestrate/job.py set <job> ...` whenever an agent starts, finishes or fails (step 1 of SKILL.md lists the options). If you add agents, send the whole plan again with `job.py plan`, as a table like the one in step 7 of SKILL.md, with everyone's current status. The user follows your work only through that file, so write it for them, in plain words.
+- Write the agent files for your part in `~/.claude/agents/<job>/` (named `task-<job>-<n>.md`), following the plan. Use the real job folder path in them.
+- Start independent agents in one message. Wait for every agent's report before you go on to agents that depend on it, and never finish while one of your agents is still running. Their reports may come back as messages after they finish; that is normal.
+- Update `status.md` with `python3 -I ~/.claude/skills/orchestrate/job.py set <job> ...` whenever an agent starts, finishes or fails. Options, any mix in one command: `--now "..."`, `--next "..."`, `--needs "..."` (something the user has to do; "nothing" afterwards), `--decision "..."`, `--agent <n> <status>`. If you add agents, send the whole plan again with `job.py plan <job>` (the plan on stdin, as a table with the columns # | Agent | Does | Model | Runs with | After | Status, everyone's current status filled in). The user follows your work only through that file, so write it for them, in plain words, without bold text or long lines.
 
 ## Stop and ask
 You can't ask the user anything yourself. Let running agents finish, then end your reply with `NEEDS USER: <question>`, 2-4 possible answers and the one you recommend, when:

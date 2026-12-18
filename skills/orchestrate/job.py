@@ -388,6 +388,11 @@ def take(slug, session, no_open=False):
         show(f)
 
 
+USAGE = ("usage: job.py new SLUG SESSION_ID TITLE [--project NAME|PATH] [--no-open] | plan SLUG | "
+         "set SLUG [--now T] [--next T] [--needs T] [--decision T] [--agent N STATUS] | open SLUG | "
+         "list [--all] | take SLUG SESSION_ID [--no-open]   (details: job.py help)")
+
+
 def main(a):
     command, rest = (a[0], a[1:]) if a else ("", [])
     if command == "new":
@@ -398,7 +403,7 @@ def main(a):
             elif arg == "--project" and rest: project, rest = rest[0], rest[1:]
             else: args.append(arg)
         if len(args) != 3:
-            print(__doc__)
+            print(USAGE)
             return 2
         new(*args, project=project, no_open=no_open)
     elif command == "plan" and len(rest) == 1: plan(*rest)
@@ -406,8 +411,9 @@ def main(a):
     elif command == "open" and len(rest) == 1: show(status_file(rest[0]))
     elif command == "list" and rest in ([], ["--all"]): list_jobs(bool(rest))
     elif command == "take" and len(rest) in (2, 3) and (len(rest) == 2 or rest[2] == "--no-open"): take(*rest[:2], no_open=len(rest) == 3)
+    elif command in ("help", "-h", "--help"): print(__doc__)
     else:
-        print(__doc__)
+        print(USAGE)
         return 2
     return 0
 
