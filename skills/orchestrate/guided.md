@@ -6,7 +6,6 @@ In guided mode the user decides by clicking answers, at the stops below. Ask wit
 2. **After showing the plan**, before any agent other than a scout runs. One pop-up, in this order:
    - Split: looks right / fewer, bigger parts / more, smaller parts.
    - Models: name each agent with its model, then: use these / go cheaper / go stronger / let me pick. Only "let me pick" leads to a second pop-up, with one question per agent: the recommended rung, a lower one, a higher one.
-   - Overseer (step 3 of `full.md`), only if it is a close call.
    - Notes, always last: "Anything to add before I start?" with: no, start / wait, let's talk first. They type notes under Other.
 
    Change the plan and agent files to match, then start, unless they said to wait. If the split changed, show the new plan with the same pop-up first.

@@ -1,7 +1,7 @@
 ---
 name: orchestrate
 description: Master-chat mode. Break a piece of work into subtasks, write a purpose-built agent for each one with the cheapest model and thinking level that will do it well, show the user an overview of the plan, then run them as parallel subagents, and delete their agent files at the end. The master plans, gives orders and keeps the user posted; agents do the reading, building and checking, except for tiny jobs of one-line commands, which the master does itself. Use when the user types /orchestrate, asks to split work across agents, wants to start a named job (`start <job name>`), or wants to continue an earlier orchestrate job.
-argument-hint: "[guided] <the job> | start <job name> [<the job>] | continue <job name>  [keep-agents]"
+argument-hint: "[guided|away] <the job> | start <job name> [<the job>] | continue <job name>  [keep-agents]"
 ---
 
 # Orchestrate
@@ -14,8 +14,9 @@ This chat's session ID is `${CLAUDE_SESSION_ID}`. The other files of this skill 
 
 ## Which files to read
 This file covers every job. Read more only when the job needs it, all in `~/.claude/skills/orchestrate/`:
-- Full process (anything that isn't a tiny or small job, every named job, every continued job): read `full.md` and `agents.md` before doing anything else.
+- Full process (anything that isn't a tiny or small job, every named job, every continued job, every away job): read `full.md` and `agents.md` before doing anything else.
 - Guided mode: also read `guided.md`.
+- Away mode: also read `away.md`.
 
 ## Stay hands-off
 Everything you read or run stays in this chat and fills it up. In past jobs that came from the master reading files, testing and looking around other machines, not from agents' reports. So always give these to an agent:
@@ -27,15 +28,16 @@ Everything you read or run stays in this chat and fills it up. In past jobs that
 Per round (one batch of agents and its results), you may do up to 3 one-line commands yourself, with output cut to about 20 lines (`| tail -20`). The tiny-job rule below applies: one line each, no scripts, no changing file contents, no reading files to work something out. They are for moving, copying, linking or making folders and files, and for quick checks. When you are about to do a fourth, stop and hand it to an agent. Writing agent files, running `job.py` and reading this skill's own files don't count.
 
 ## Modes
-The default is auto. Use guided only if the user names it at the start of the request or asks for it in their own words. Don't ask which mode they want.
+The default is auto. Use guided or away only if the user names it at the start of the request (`/orchestrate guided <the job>`, `/orchestrate away <the job>`) or asks for it in their own words, such as saying they'll be gone for a long time. Don't ask which mode they want.
 
-- **guided**: the user decides by clicking answers, at the stops in `guided.md`.
-- **auto** (default): you take care of everything. Show the plan, then run it through to the final report without stopping. Make sensible choices and list them at the end.
+- **auto** (default): you take care of everything. Show the plan, then run it through to the final report without stopping. Make sensible choices and list them at the end. You run every round yourself, with no overseer.
+- **guided**: the user decides by clicking answers, at the stops in `guided.md`. You run every round yourself, with no overseer.
+- **away**: for long jobs while the user is away. Like auto, but one overseer runs the agents, so this chat stays small over many rounds, and nothing waits for the user: risky steps and the user's decisions are set aside or decided and written down for when they're back. See `away.md`.
 
-In every mode, ask before risky steps (deleting data, pushing, publishing, removing packages, disabling services), and stop if you are blocked on something only the user can do.
+In auto and guided, ask before risky steps (deleting data, pushing, publishing, removing packages, disabling services), and stop if you are blocked on something only the user can do. In away, never do a risky step: set it aside as `away.md` says.
 
 ## Tiny jobs: do them yourself, one line at a time
-You may do work yourself only when the whole job is a few one-line shell commands, the approach is obvious, and it is easy to undo. Example: moving a folder and leaving a symlink (`mv` + `ln -s`). Then run them yourself: no agent, job folder or `status.md`. Report in a few lines. This works in both auto and guided.
+You may do work yourself only when the whole job is a few one-line shell commands, the approach is obvious, and it is easy to undo. Example: moving a folder and leaving a symlink (`mv` + `ln -s`). Then run them yourself: no agent, job folder or `status.md`. Report in a few lines. This works in every mode.
 
 The master never changes the contents of a file, not even with a one-line `sed`. Every content edit goes to an agent. One-line commands are for moving, copying, linking or making folders and files, and for quick checks. Deleting still needs the user's OK first. This also covers the per-round allowance in "Stay hands-off".
 
@@ -46,7 +48,7 @@ The limits are hard:
 - If anything surprises you, or it needs more than that, stop and hand the rest to an agent.
 - Never go past the limit by chaining small steps. This is the trap: reasoning says "just one more small thing", and soon the master is doing lots of workhorse work and using up far too much usage. Don't take the first extra step.
 
-Still ask before risky steps (deleting data and so on). A small job that needs more than one-line commands takes the short path below.
+Still ask before risky steps (deleting data and so on); in away mode, set them aside instead. A small job that needs more than one-line commands takes the short path below.
 
 ## Small jobs: take the short path
 Judge the size first, from the request and what this chat already knows; don't go looking around to decide. This is for small jobs that are more than one-line commands. A job is small if it is about one or two files with an obvious approach, and a mistake would be easy to spot and undo.
@@ -58,7 +60,7 @@ For a small job in auto mode, skip the full process: no job folder, `status.md`,
 
 Still ask before risky steps. If the agent fails or the job turns out bigger than it looked, switch to the full process (read `full.md` and `agents.md`) and pass on what it learned.
 
-Use the full process if the user asks for guided mode, a plan or several agents, is starting a named job, or is continuing a job. In auto mode, if you can't tell whether a job is small, try the short path first: the switch above catches a job that turns out bigger. Use the full process straight away only when a mistake would be hard to undo.
+Use the full process if the user asks for guided or away mode, a plan or several agents, is starting a named job, or is continuing a job. Away jobs always get the full process (unless tiny), so `status.md` is there for the user to catch up on. In auto mode, if you can't tell whether a job is small, try the short path first: the switch above catches a job that turns out bigger. Use the full process straight away only when a mistake would be hard to undo.
 
 ## Pick the rung: model + thinking level
 Choose the lowest rung you honestly expect to succeed. Model sets how capable the agent is; thinking level (effort) sets how long it reasons before acting.

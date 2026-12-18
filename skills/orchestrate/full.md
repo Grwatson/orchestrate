@@ -1,6 +1,6 @@
 # Orchestrate: the full process
 
-The master's steps for any job that isn't tiny or small. `SKILL.md` still applies (hands-off rules, modes, rungs); `agents.md` covers splitting, agent files, escalating and checking. `<session>` means this chat's session ID, given in `SKILL.md`.
+The master's steps for any job that isn't tiny or small. `SKILL.md` still applies (hands-off rules, modes, rungs); `guided.md` and `away.md` add to this for their modes; `agents.md` covers splitting, agent files, escalating and checking. `<session>` means this chat's session ID, given in `SKILL.md`.
 
 ## 1. Set up the job
 To continue an earlier job, go to "Continue a job" below. To start a job the user named, see "Start a job".
@@ -44,46 +44,19 @@ If a decision only the user can make blocks the plan, ask once; otherwise use se
 
 Then split the work and pick a rung for each subtask ("Split it" in `agents.md`, "Pick the rung" in `SKILL.md`).
 
-## 3. Decide on an overseer, round by round
-An overseer is one agent (sonnet) that runs a round of agents for you: it writes their agent files, starts them, reads their reports and updates `status.md`, and you get one short report back. Everything an agent reports, and every agent file written, otherwise lands in this chat, on your more expensive model, and is re-read on every later turn. So:
+## 3. Who runs the rounds
+In auto and guided, you run every round yourself: write the agent files, start the agents, read their reports and keep `status.md` up to date. There is no overseer in these modes.
 
-- **A round of 3 or more agents (a checker counts) goes to an overseer.** Rounds of 1 or 2 agents you run yourself.
-- In auto mode, give it the whole rest of the job if several rounds are left and need no input from the user between them; otherwise one round at a time.
-- In guided mode, always one round at a time, and start a fresh overseer for each round, so the user keeps their stops. Decide it the same way; ask about it at stop 2 only if it is a close call.
-- If this chat has been compacted and more than one small round is left, hand the rest to an overseer even if the rounds are small.
-- Put the decision in the plan, round by round, with a one-line reason.
-- Catching yourself doing hands-on work is a different problem. That needs a normal agent, not an overseer.
+In away mode, one overseer runs the agents for you, so this chat stays small over a long job: see `away.md`.
 
-It runs on sonnet, high. Use opus, medium only if it will have to make real design decisions that the plan couldn't settle. Go higher only if the user asks.
-
-You still write the plan (step 4); the overseer writes the agent files for its part itself, so you only create its own, `task-<job>-overseer.md`:
-
-```markdown
----
-name: task-<job>-overseer
-description: Runs the agents of the <job> job for the master chat
-model: sonnet
-effort: high
----
-
-Read ~/.claude/skills/orchestrate/overseer.md and follow it.
-- Job: <job>
-- Job folder: <the real job folder>
-- Your part: <the whole rest of the job, or round N only: which agents>
-- Mode: <guided or auto>
-- Also know: <anything that matters and isn't in status.md>
-```
-
-For a later round with a fresh overseer, edit the "Your part" line (and "Also know") and run it again.
-
-While it runs, it updates `status.md`, so leave that file alone and tell the user to follow along there. If it comes back with `NEEDS USER`, ask the user with the question tool (in auto, answer it yourself unless it is risky or really theirs to decide), then send the answer to the same overseer with SendMessage. If that fails, start a new one; `status.md` tells it where things stand. If it replies `ESCALATE`, move it up one rung (step 5) or, if it couldn't start agents at all, run the round yourself and say so.
+Catching yourself doing hands-on work is a different problem. That needs a normal agent.
 
 ## 4. Show the plan and run it
-Write the agent files for the rounds you run yourself first ("Create the agents" in `agents.md`). Then put the plan in `status.md`, so the user can read it there while a guided pop-up covers the chat. Send it as a table; `job.py` turns that into an aligned list, so keep the Does column to a few words:
+Write the agent files first ("Create the agents" in `agents.md`); in away mode the overseer writes them instead. Then put the plan in `status.md`, so the user can read it there while a guided pop-up covers the chat. Send it as a table; `job.py` turns that into an aligned list, so keep the Does column to a few words:
 
 ```bash
 python3 -I ~/.claude/skills/orchestrate/job.py plan <job> <<'EOF'
-Mode: <mode>. Overseer: <per round: yes or no, and why>.
+Mode: <mode>.
 
 | # | Agent | Does | Model | Runs with | After | Status |
 |---|---|---|---|---|---|---|
@@ -93,21 +66,19 @@ EOF
 
 `status.md` holds the full plan, so keep the chat version short:
 1. One line per agent: number, name, what it does, model + effort (rung), runs with, after.
-2. One line on the overseer decision.
-3. A reason only for agents above rung 5, and for opus, why sonnet wouldn't be enough. Don't give token or usage estimates.
-4. Where the agent files are (`~/.claude/agents/<job>/`) and that the full plan is in `status.md`. Don't paste briefs, except when the user asks; then give each one in its own copyable code block, headed with the agent name and file path.
-5. In the first plan of a job only: the user can run any agent themselves by typing `@task-<name>` in any Claude Code chat; it runs on the model and thinking level in its file.
+2. A reason only for agents above rung 5, and for opus, why sonnet wouldn't be enough. Don't give token or usage estimates.
+3. Where the agent files are (`~/.claude/agents/<job>/`) and that the full plan is in `status.md`. Don't paste briefs, except when the user asks; then give each one in its own copyable code block, headed with the agent name and file path.
+4. In the first plan of a job only: the user can run any agent themselves by typing `@task-<name>` in any Claude Code chat; it runs on the model and thinking level in its file.
 
-Then follow the mode: guided asks (stop 2 in `guided.md`), auto runs the agents.
+Then follow the mode: guided asks (stop 2 in `guided.md`), auto runs the agents, away hands the job to the overseer (`away.md`).
 
 Launch independent agents in one message so they run in parallel; run dependent ones after the ones they depend on. While they run, don't poll them or redo their work. Tell the user in a line or two when something finishes, fails or changes.
 
-## 5. Escalate, check, recount
-- Escalate and check as `agents.md` says. An overseer moves from sonnet high to opus medium. If that fails too, stop and tell the user.
-- Before each new round, recount for step 3: does this round get an overseer?
+## 5. Escalate and check
+Escalate and check as `agents.md` says.
 
 ## 6. Report and clean up
-End with: what got done, a table of agent -> rung used -> result (with escalations), how it was verified, and anything left open. Add one line on the overseer: whether it helped, or whether one would have (count the agents and rounds). Set `--now "Finished: <result>"` in `status.md`; that also takes the job off the unfinished list.
+End with: what got done, a table of agent -> rung used -> result (with escalations), how it was verified, and anything left open. In away mode, add what `away.md` asks for. Set `--now "Finished: <result>"` in `status.md`; that also takes the job off the unfinished list.
 
 Then delete this job's agent files, unless the request ended with `keep-agents` (or `status.md` records that decision). Make sure none of its agents is still running, then run:
 
@@ -128,7 +99,7 @@ For `start <job name> <the job>`, or the same in the user's own words:
 3. Always use the full process, even if the job looks small, because the user asked for a named job.
 4. If no job description follows the name, ask what the job is.
 5. If `job.py` refuses because the name is taken, tell the user and ask for another name, or offer to continue that job instead.
-6. The mode is auto unless they say guided.
+6. The mode is auto unless they say guided or away.
 
 ## Continue a job
 For `continue <job>`, or the same in the user's own words:
@@ -143,4 +114,4 @@ If this chat gets compacted, read `status.md` again before going on, and tell th
 - Agents can edit files and run commands as the user without approval prompts.
 - Assume agents have no sudo. Before planning, run `sudo -n -l` to check; always use `-n`, so it fails instead of hanging on a password prompt.
 - If a job needs root (installing packages, editing /etc or /usr), collect those steps into one script and give it to the user to run with sudo before launching the agents that depend on it.
-- Before removing packages, disabling services, or making changes that are hard to undo, the orchestrator asks the user first.
+- Before removing packages, disabling services, or making changes that are hard to undo, the orchestrator asks the user first (in away mode, it sets them aside instead).
