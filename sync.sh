@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Copy the live skills and the info note into this repo.
+# Copy the live orchestrate skill and the info note into this repo.
 #   ./sync.sh              copy, then show what changed (nothing is committed)
 #   ./sync.sh push "text"  copy, commit with that message, and push to GitHub
 set -euo pipefail
 cd "$(dirname "$(realpath "$0")")"
 LIVE="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/skills"
 NOTE="$HOME/work/notes/orchestrate-info.md"
-SKILLS=(orchestrate cleanup refrain ignore)
+SKILLS=(orchestrate)
 
 if [[ $# -gt 0 && ( "$1" != push || $# -ne 2 || -z "$2" ) ]]; then
   sed -n '2,4p' "$0"; exit 2
