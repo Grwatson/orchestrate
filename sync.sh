@@ -24,7 +24,8 @@ if [[ -f "$NOTE" ]]; then cp -p "$NOTE" docs/orchestrate-info.md; fi
 if [[ "${1:-}" == push ]]; then
   git add -- skills docs
   git diff --cached --quiet -- skills docs || git commit -m "$2" -- skills docs
-  git push
+  # Use the gh login, since plain git has none set up for GitHub.
+  git -c credential.helper= -c credential.helper='!gh auth git-credential' push
 else
   git status --short -- skills docs
   git --no-pager diff --stat -- skills docs

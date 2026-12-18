@@ -22,7 +22,7 @@ Claude Code uses the live copy in `~/.claude/skills/`. This repo is a copy of it
     gh repo clone Grwatson/orchestrate ~/projects/orchestrate
     ~/projects/orchestrate/install.sh
 
-Needs `python3`, `rsync` and Claude Code. It replaces the live skills, after saving any that differ in `~/.claude/backups/`. To go back to an older version, check out that commit first. `/refrain` has `/home/Roy/work/notes/ideas.md` written into it; change that if the username differs.
+Needs `python3`, `rsync`, `gh` (logged in) and Claude Code. It replaces the live skills, after saving any that differ in `~/.claude/backups/`. To go back to an older version, check out that commit first. `/refrain` has `/home/Roy/work/notes/ideas.md` written into it; change that if the username differs.
 
 ## Folders it expects
 - `~/work/jobs/`: every job, or a link to it
